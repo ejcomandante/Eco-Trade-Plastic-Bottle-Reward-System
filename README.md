@@ -1,139 +1,450 @@
-# Eco-Trade — Sector 5 + Sector 6 Integration Package
 
-This package keeps the two sectors as separate applications connected through a documented HTTP API.
+# ECO-TRADE: Plastic Bottle Reward System
 
-## Architecture
+An integrated plastic bottle recycling and reward system developed as a Computer Engineering project. Eco-Trade encourages responsible plastic waste disposal by allowing users to deposit plastic bottles, earn points, and exchange accumulated points for school supplies.
+
+The integrated software combines a Python-based desktop application, a Django backend, QR-based transactions, randomized reward selection, and reward animations.
+
+---
+
+## Project Overview
+
+Eco-Trade follows a bottle-to-points-to-reward process:
+
+1. A user deposits plastic bottles into the system.
+2. Each accepted bottle earns 1 point.
+3. The system generates a QR receipt representing the accumulated points.
+4. Users can scan their QR receipts to retrieve and accumulate their points.
+5. Once the required points are reached, the user can claim a randomly selected school supply.
+6. The system deducts the required points and preserves any remaining balance through a carry-over QR receipt.
+
+### Reward System
+
+The initial reward requirement is 5 points.
+
+The system supports six approved rewards:
+
+| No. | Reward | Selection Probability |
+|---|---|---:|
+| 1 | Pencil | 16.67% |
+| 2 | Black Ballpen | 16.67% |
+| 3 | Eraser | 16.67% |
+| 4 | Sharpener | 16.67% |
+| 5 | Correction Tape | 16.67% |
+| 6 | Glue | 16.67% |
+
+All six rewards must have available stock before a reward draw is allowed. This maintains equal selection probability.
+
+The reward threshold and inventory are managed through the Sector 6 administration dashboard.
+
+---
+
+## System Architecture and Development Sectors
+
+The integrated package currently contains the software responsibilities of Sectors 5, 6, and 7.
+
+| Sector | Responsibility | Technology / Implementation |
+|---|---|---|
+| Sector 5 | Desktop Application and User Experience | Python, PySide6 |
+| Sector 6 | QR Transactions, Database and Administration | Django, Django REST Framework, SQLite |
+| Sector 7 | Random Reward Selection and Reward Animations | Python reward-selection service, MP4 animations |
+| Sector 4 | Electronics and Hardware Integration | Pending physical integration |
+| Sector 8 | Intelligent Bottle Recognition and Classification | Demo adapter; actual recognition integration pending |
+
+### Sector 5 — Desktop Application
+
+The desktop application provides the primary user interface.
+
+Responsibilities include:
+- Student-facing touchscreen interface.
+- Bottle deposit workflow.
+- QR receipt presentation and scanning interface.
+- Points and reward workflow.
+- Reward shuffle animation and result display.
+- Dispensing screen.
+- Communication with the Sector 6 backend.
+
+Technology: Python and PySide6.
+
+### Sector 6 — Backend and Administration
+
+The backend manages the official system records and transactions.
+
+Responsibilities include:
+- QR receipt generation and validation.
+- Signed QR payload verification.
+- Bottle deposit and point records.
+- Points accumulation and redemption.
+- Carry-over receipt generation.
+- Reward inventory management.
+- Configurable reward point requirements.
+- Django administration dashboard.
+
+Technology: Django, Django REST Framework, and SQLite.
+
+### Sector 7 — Reward Selection
+
+Sector 7 provides the randomized reward-selection functionality.
+
+Responsibilities include:
+- Uniform random selection among the six approved rewards.
+- Equal selection probability.
+- Reward selection integration with Sector 5.
+- Reward animation assets.
+
+The corresponding MP4 animations are displayed by the Sector 5 desktop application.
+
+Available approved-reward animations:
+- Pencil
+- Black Ballpen
+- Eraser
+- Sharpener
+- Correction Tape
+
+The supplied Sector 7 files do not contain a Glue animation. Glue therefore uses a text-based reveal.
+
+The original Sector 7 source files, including its Raspberry Pi and ESP32 source code, are preserved in `sector7_source/`. They are retained for reference and future integration; they are not automatically connected to the current integrated runtime.
+
+---
+
+## Project Folder Structure
 
 ```text
-Raspberry Pi / Touchscreen
-└── desktop_app/                 Sector 5 — Python + PySide6
-    ├── Student screens and workflow
-    └── services/sector6_interface.py
-             │ HTTP/JSON
-             ▼
-backend/                         Sector 6 — Django + SQLite
-    ├── QR receipt creation and signature
-    ├── Receipt validation
-    ├── Points ledger and redemption records
-    └── Admin dashboard
+Eco-Trade/
+│
+├── backend/ 
+│   ├── manage.py
+│   ├── requirements.txt
+│   ├── core/
+│   └── rewards/
+│
+├── desktop_app/
+│   ├── main.py
+│   ├── requirements.txt
+│   ├── app/
+│   ├── screens/
+│   ├── services/
+│   ├── config/
+│   └── assets/
+│       └── sector7_reward_videos/
+│
+├── sector7_source/
+│   ├── pi/
+│   └── esp32/
+│
+├── .gitignore
+├── README.md
+├── SECTOR_5_6_7_INTEGRATION_NOTES.md
+└── ANIMATION_AND_CODE_REVIEW_REPORT.md
 ```
 
-Sector 5 does not import Sector 6's Django code or share its database file. This separation avoids dependency conflicts and makes the two components independently testable.
+The backend and desktop application are maintained as separate applications with separate Python virtual environments.
 
-## Current integration status
+---
 
-- Sector 5 desktop application: retained and connected to Sector 6's API.
-- Sector 6 backend: retained; API additions provide the operations Sector 5 needs.
-- Sector 4: still simulated in this build (bottle confirmation, physical thermal printer, and reward dispensing are not live).
-- Sector 7: not integrated; its demo adapter is still used for testing the interface.
-- Sector 8: still simulated for accepted-bottle events.
-- Sector 3: physical bottle and reward mechanisms are not connected.
+## System Requirements
 
-The app configuration intentionally uses the real Sector 6 backend while leaving the other sectors in demo mode. The window banner reads `SECTOR 6 API · OTHERS DEMO`.
+Recommended development environment:
 
-## 1. Start Sector 6 backend
+- Windows 10 or Windows 11
+- Python 3
+- Visual Studio Code
+- Git
+- Internet connection for initial dependency installation
 
-Open a terminal:
+The project uses separate Python environments for the backend and desktop application to avoid dependency conflicts.
+
+---
+
+# Installation and Execution
+
+## 1. Clone the Repository
+
+Open a terminal in Visual Studio Code and execute:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/Eco-Trade-Plastic-Bottle-Reward-System.git
+```
+
+Replace `YOUR_USERNAME` with the GitHub account that owns the repository.
+
+Navigate to the project:
+
+```bash
+cd Eco-Trade-Plastic-Bottle-Reward-System
+```
+
+## 2. Install and Run Sector 6 — Backend
+
+Open the first terminal in VS Code.
+
+Navigate to the backend directory:
 
 ```powershell
 cd backend
+```
+
+Create a virtual environment:
+
+```powershell
 py -3 -m venv .venv
+```
+
+Activate it:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, execute:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+Initialize the database:
+
+```powershell
 python manage.py migrate
+```
+
+Create an administrator account:
+
+```powershell
 python manage.py createsuperuser
+```
+
+Start the backend server:
+
+```powershell
 python manage.py runserver 127.0.0.1:8000
 ```
 
-Set environment secrets before running the backend; see `backend/README_INTEGRATION.md`.
+Keep this terminal running.
 
-## 2. Start Sector 5 desktop app
+### Backend Addresses
 
-Open a second terminal:
+| Service | Address |
+|---|---|
+| Django Website | http://127.0.0.1:8000/ |
+| Django Admin Dashboard | http://127.0.0.1:8000/admin/ |
+
+## 3. Configure the Backend
+
+Open the Django Admin Dashboard:
+
+http://127.0.0.1:8000/admin/
+
+Log in using the superuser account.
+
+Configure the following:
+
+**Eco-Trade Settings**
+- Points per accepted bottle: 1
+- Minimum points required for a reward: 5
+
+**Reward Inventory**
+
+Make sure the following rewards exist and have available stock:
+
+- Pencil
+- Black Ballpen
+- Eraser
+- Sharpener
+- Correction Tape
+- Glue
+
+For initial testing, each reward can be configured with 10 units of stock.
+
+The reward draw remains paused if any of the six approved rewards has zero available stock.
+
+## 4. Install and Run Sector 5 — Desktop Application
+
+Open a second terminal in VS Code.
+
+Navigate to the desktop application directory:
 
 ```powershell
 cd desktop_app
+```
+
+Create a separate virtual environment:
+
+```powershell
 py -3 -m venv .venv
+```
+
+Activate it:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+Run the application:
+
+```powershell
 python main.py
 ```
 
-The supplied `desktop_app/config/settings.json` points to `http://127.0.0.1:8000` and sets Sector 6 mode to `live`.
+The Eco-Trade desktop application should now launch.
 
-If Django runs on a different computer, change `base_url` to that computer's address and configure the same `api_token` in the desktop settings and `KIOSK_API_TOKEN` environment variable on the backend.
+**Important:** Start the Sector 6 backend before launching the desktop application.
 
-## 3. What to test
+The supplied desktop configuration uses:
 
-1. Confirm the Sector 6 backend is running.
-2. Start the desktop app. Confirm the banner says `SECTOR 6 API · OTHERS DEMO`.
-3. Deposit one simulated accepted bottle and choose **Print Receipt**. Sector 6 should create a real database transaction and signed QR payload; Sector 4's print confirmation is still simulated.
-4. Repeat with three bottles. The receipt should contain 3 points.
-5. Open **Scan QR Code** and scan/paste the QR payload. The backend should validate it and show 3 points.
-6. Deposit or scan another receipt. The balance should accumulate.
-7. With 5 or more verified points, the demo Sector 7 adapter can select a reward. Redeeming 5 points should return a new QR receipt for the remainder. Example: 7 points → reward → 2-point carry-over receipt.
+```text
+http://127.0.0.1:8000
+```
 
-## Important limitations
+The configuration file is located at:
 
-- The app currently simulates bottle acceptance and reward dispensing. Do not connect this build directly to live motors or treat the workflow as production-ready.
-- Sector 7's random selection and equal-probability rules are still a placeholder.
-- Sector 4 must later provide confirmed printer and dispensing operations. A production design should coordinate point redemption and physical dispensing with a reservation/commit or compensation protocol so that a hardware failure cannot leave the ledger and machine out of sync.
-- The QR scanner field accepts a USB QR scanner in keyboard mode or a pasted payload. Camera-based scanning remains a Sector 4 integration.
-- The backend uses a development SQLite database created locally by migrations. Do not copy or commit a live database.
-- Separate Python virtual environments are intentional: one for PySide6 and one for Django.
+```text
+desktop_app/config/settings.json
+```
 
-## Folder guide
+---
 
-- `desktop_app/` — Sector 5 desktop application.
-- `backend/` — Sector 6 Django project.
-- `INTEGRATION_NOTES.md` — API contract and known integration boundaries.
+## Running the Integrated System
 
+The current integrated software requires two running terminals.
 
-## Fixes in this revision
+| Terminal | Application | Command |
+|---|---|---|
+| Terminal 1 | Sector 6 Backend | `python manage.py runserver 127.0.0.1:8000` |
+| Terminal 2 | Sector 5 Desktop Application | `python main.py` |
 
-- The staff dashboard validation field accepts either the short receipt code shown in Recent QR Transactions or the complete signed QR payload. This short-code shortcut is for the staff-authenticated dashboard only.
-- The desktop kiosk receipt scanner requires the complete signed QR payload from the actual QR image (receipt code, points, and signature). A short `BRS-...` display code alone is not the signed QR data.
-- The desktop receipt screen now reserves a centered 286 px QR area so the QR is not squeezed into the explanatory text.
-- Each desktop screen is placed in a scroll area, so content remains reachable in a smaller, non-maximized window. The window minimum size is also reduced.
+Sector 7's reward-selection functionality is integrated into the desktop application and does not require a separate server for the current workflow.
 
+---
 
-## Sector 5 + Sector 6 + Sector 7 update
+## QR Receipt and Points Workflow
 
-After `python manage.py migrate`, sign in to Django Admin and configure:
-1. **Eco-Trade settings**: defaults are 1 point per bottle and 5 points per reward. The reward threshold is administrator-configurable; the bottle rate remains 1 point per accepted bottle.
-2. **Reward inventory**: enter the actual stock count for Pencil, Black Ballpen, Eraser, Sharpener, Correction Tape and Glue.
+The system uses QR receipts to preserve and retrieve accumulated points.
 
-The reward draw remains disabled until all six approved rewards have at least one item in stock. This preserves equal 1/6 probability. Sector 7 supplies only the uniform selection algorithm; Sector 5 displays the result and Sector 6 owns points, settings, stock and redemption records. Physical dispensing remains a Sector 4/3 integration task.
+Example:
 
+| Transaction | Points |
+|---|---:|
+| First bottle deposit | 1 |
+| Second bottle deposit | 1 |
+| Third bottle deposit | 1 |
+| First QR receipt | 3 |
+| Later deposit | 2 |
+| Accumulated balance | 5 |
+| Reward redemption | -5 |
+| Remaining balance | 0 |
 
-## Sector 5 + Sector 6 + Sector 7 update
+If a user has 7 points and claims a reward requiring 5 points, the remaining 2 points are preserved through a carry-over QR receipt.
 
-After `python manage.py migrate`, sign in to Django Admin and configure:
-1. **Eco-Trade settings**: default is 1 point per bottle and 5 points per reward.
-2. **Reward inventory**: enter the actual stock count for Pencil, Black Ballpen, Eraser, Sharpener, Correction Tape and Glue.
+The desktop QR scanner field accepts a complete signed QR payload. A compatible USB QR scanner operating in keyboard mode can enter the payload into the field.
 
-The reward draw remains disabled until all six approved rewards have at least one item in stock. This preserves equal 1/6 probability. Sector 7 supplies only the uniform selection algorithm; Sector 5 displays the result and Sector 6 owns points, settings, stock and redemption records. Physical dispensing remains a Sector 4/3 integration task.
+---
 
+## Testing the System
 
-## Sector 5 + Sector 6 + Sector 7 update
+After starting both applications, perform the following checks:
 
-After `python manage.py migrate`, sign in to Django Admin and configure:
-1. **Eco-Trade settings**: default is 1 point per bottle and 5 points per reward.
-2. **Reward inventory**: enter the actual stock count for Pencil, Black Ballpen, Eraser, Sharpener, Correction Tape and Glue.
+1. Confirm that the backend server is running.
+2. Open the Django Admin Dashboard.
+3. Confirm that the system settings are correct.
+4. Confirm that all six approved rewards have available stock.
+5. Launch the desktop application.
+6. Test the bottle deposit workflow.
+7. Generate a QR receipt.
+8. Scan or enter the complete signed QR payload.
+9. Confirm that the points are retrieved correctly.
+10. Accumulate at least 5 points.
+11. Test the randomized reward selection.
+12. Verify that the corresponding reward animation is displayed.
+13. Confirm that the remaining points are preserved after redemption.
 
-The reward draw remains disabled until all six approved rewards have at least one item in stock. This preserves equal 1/6 probability. Sector 7 supplies only the uniform selection algorithm; Sector 5 displays the result and Sector 6 owns points, settings, stock and redemption records. Physical dispensing remains a Sector 4/3 integration task.
+---
 
-## Original Sector 7 source, ESP32, Raspberry Pi, and MP4 files
+## Current Integration Status and Limitations
 
-The complete original Sector 7 project is preserved under `sector7_source/`. See `SECTOR_7_FILES_AND_ASSET_GUIDE.md` for the file map and an explanation of which components are preserved versus actively connected to the integrated runtime. Reward MP4 copies are also available under `desktop_app/assets/sector7_reward_videos/`.
+The current package is an integrated software prototype, not yet a fully operational physical recycling machine.
 
-## Sector 7 MP4 playback update
+| Component | Current Status |
+|---|---|
+| Sector 5 Desktop Application | Implemented |
+| Sector 6 Backend and Database | Implemented |
+| QR Receipt Generation | Integrated |
+| QR Receipt Validation | Integrated |
+| Points Accumulation | Integrated |
+| Reward Inventory Management | Integrated |
+| Sector 7 Random Reward Selection | Integrated |
+| Sector 7 Reward Animations | Integrated |
+| Sector 4 Physical Hardware Communication | Pending |
+| Physical Thermal Printer | Not connected |
+| Camera-Based QR Scanning | Pending |
+| Physical Reward Dispensing | Not connected |
+| Sector 8 Intelligent Bottle Recognition | Demo implementation; actual integration pending |
 
-The Sector 5 reward screen now plays the matching Sector 7 MP4 after the reward shuffle for Pencil (`pencil.mp4`), Black Ballpen (`ballpen.mp4`), Eraser (`eraser.mp4`), Sharpener (`sharpener.mp4`), and Correction Tape (`correction tape.mp4`). No Glue MP4 was present in the supplied Sector 7 archive, so Glue uses a text-only reveal. The reward screen reads the selected reward when it is shown, and the dispensing screen refreshes its reward label on entry; this fixes stale values captured when the screens were first constructed. Video playback uses Qt Multimedia and may depend on the codecs available in the local Windows multimedia backend. If playback fails, the selected reward remains visible and the student can continue.
+Additional notes:
 
-## Validation performed for this update
+- Bottle acceptance and certain hardware-related actions are simulated.
+- The current desktop application does not directly control physical motors or dispensing mechanisms.
+- A USB QR scanner in keyboard mode can be used; camera-based QR scanning requires further hardware integration.
+- Actual MP4 playback depends on local Qt Multimedia and codec support.
+- The original Sector 7 Raspberry Pi and ESP32 source files are preserved but are not automatically running as part of this integration.
+- Production deployment will require additional hardware testing, transaction safeguards, and physical dispensing confirmation.
 
-- Python syntax compilation: passed for the desktop and backend Python source files.
-- Desktop tests: 8 passed.
-- MP4 assets: six distinct Sector 7 clips are present in the desktop asset directory; five map to approved rewards and Compass is retained as an original source asset but is not an approved reward.
-- Backend runtime tests and a live Qt GUI/video playback test could not be run in this build environment because Django/PySide6 dependencies were not available and package installation was blocked by network access. Run the full two-terminal test on the Windows development computer.
+---
+
+## Development Notes
+
+The project uses a modular structure to separate the user interface, backend services, workflow logic, and hardware-related integration.
+
+Key integration files include:
+
+```text
+desktop_app/services/sector6_interface.py
+desktop_app/services/sector7_interface.py
+desktop_app/app/workflow_controller.py
+```
+
+The Sector 6 backend remains the official source of truth for points, receipts, reward inventory, and redemption records.
+
+Sector 7 handles reward selection, while Sector 5 presents the selected result to the user.
+
+---
+
+## Data and Security Notes
+
+This repository is intended to contain project source code and required assets, not local transaction data.
+
+- Local SQLite database files should not be committed.
+- Python virtual environments should not be committed.
+- Passwords, secret keys, API tokens, and other credentials must not be uploaded.
+- Generated QR receipts and temporary files should not be committed.
+- Django migration files must be preserved because they define the database structure.
+- Each developer should create their own local database and administrator account.
+
+Do not use the development configuration as a production security configuration.
+
+---
+
+## Project Purpose
+
+Eco-Trade aims to encourage environmental responsibility by connecting plastic bottle recycling with a simple reward-based system.
+
+By combining software, electronics, database management, QR technology, and automated reward selection, the project demonstrates how Computer Engineering concepts can be applied to a practical school-based recycling solution.
+
+**Project:** ECO-TRADE: Plastic Bottle Reward System  
+**Development:** Computer Engineering Project  
+**Integrated Sectors:** 5, 6, and 7
