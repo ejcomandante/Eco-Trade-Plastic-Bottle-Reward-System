@@ -1,0 +1,294 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recycle & Win</title>
+<style>
+  :root{--ink:#10262B;--teal:#0B5D5B;--mint:#E4F1EC;--paper:#F7FBF9;--sun:#FFC93C;--coral:#FF6B4A;
+    --font:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:var(--font);background:var(--paper);color:var(--ink);user-select:none;-webkit-user-select:none;overflow:hidden}
+  h1{font-size:2.4rem;margin:0 0 .4rem;letter-spacing:-.01em}
+  p{margin:0;font-size:1.15rem;line-height:1.4}
+  .screen{display:none;height:100%;padding:2rem 2.5rem}
+  .screen.on{display:flex}
+  button{font:inherit;font-size:1.4rem;font-weight:700;border:0;border-radius:18px;padding:1.1rem 1.6rem;cursor:pointer;min-height:64px}
+  button:focus-visible,input:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+  button:disabled{opacity:.45}
+  .btn-sun{background:var(--sun);color:var(--ink)} .btn-ink{background:var(--ink);color:#fff}
+  .note{min-height:1.6em;font-size:1.05rem;font-weight:600}
+  .err{color:var(--coral)}
+
+  /* ---------- home ---------- */
+  #home{gap:2rem}
+  .col{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2rem;border-radius:28px;position:relative;overflow:hidden}
+  .deposit{background:var(--teal);color:#fff} .deposit .err{color:var(--sun)}
+  .play{background:var(--mint)}
+  .big{font-size:7rem;font-weight:800;line-height:1;margin:.4rem 0}
+  .big small{font-size:1.6rem;font-weight:600;margin-left:.5rem}
+  .big.bump{animation:bump .45s}
+  @keyframes bump{40%{transform:scale(1.12);color:var(--sun)}}
+  .meter{height:18px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin:.3rem 0 .4rem}
+  .meter i{display:block;height:100%;width:0;background:var(--sun);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  /* a bottle falls into the slot each time the ESP32 accepts one */
+  .slot{position:absolute;top:0;right:2.2rem;width:90px;height:10px;background:#062f2e;border-radius:0 0 10px 10px}
+  .fall{position:absolute;top:-70px;right:2.8rem;font-size:3rem;animation:fall 1s cubic-bezier(.5,0,1,.6) forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(120px) rotate(160deg);opacity:0}}
+  input#scan{width:100%;font:inherit;font-size:1.3rem;padding:1rem;border:3px dashed var(--teal);border-radius:16px;background:#fff;text-align:center;animation:pulse 2.2s infinite}
+  @keyframes pulse{50%{border-color:var(--coral)}}
+  .qrbox{display:none;align-items:center;gap:1rem;background:#fff;border-radius:16px;padding:.8rem;color:var(--ink)}
+  .qrbox.on{display:flex} .qrbox svg{width:130px;height:130px} .qrbox b{font-size:1.1rem}
+  .reward-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:1rem}
+  .reward-price{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.55rem .7rem;border-radius:12px;background:#fff;font-size:.95rem}
+  .reward-price strong{white-space:nowrap}
+  .reward-price.unavailable{opacity:.55}
+
+  /* ---------- gacha ---------- */
+  #gacha{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1rem;position:relative}
+  .machine{position:relative;width:260px;height:260px;border-radius:50%;background:var(--mint);display:grid;place-items:center;border:10px solid var(--teal)}
+  .machine.shake{animation:rumble .25s infinite}
+  @keyframes rumble{25%{transform:translate(-4px,2px) rotate(-1.5deg)}75%{transform:translate(4px,-2px) rotate(1.5deg)}}
+  .balls{position:absolute;inset:18px;border-radius:50%;overflow:hidden}
+  .balls i{position:absolute;width:44px;height:44px;border-radius:50%;border:4px solid var(--ink);background:linear-gradient(180deg,var(--c) 50%,#fff 50%);animation:tumble 1.6s ease-in-out infinite;animation-play-state:paused}
+  .machine.shake .balls i{animation-play-state:running}
+  @keyframes tumble{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--x),var(--y)) rotate(220deg)}}
+  .capsule{position:relative;z-index:2;width:130px;height:130px;border-radius:50%;background:linear-gradient(180deg,var(--coral) 50%,#fff 50%);border:6px solid var(--ink)}
+  .capsule.pop{animation:pop .4s forwards}
+  @keyframes pop{to{transform:scale(1.5);opacity:0}}
+  .prize{position:absolute;z-index:3;width:130px;height:130px;display:grid;place-items:center;animation:land .7s cubic-bezier(.2,1.4,.4,1)}
+  .prize-character{width:100%;height:100%;object-fit:cover;border:4px solid var(--ink);border-radius:50%;background:#fff}
+  @keyframes land{from{transform:translateY(-120px) scale(.2) rotate(-90deg);opacity:0}}
+  .tray{width:300px;height:26px;background:var(--ink);border-radius:0 0 18px 18px;margin-top:-6px}
+  .rarity{display:inline-block;padding:.2rem .9rem;border-radius:99px;background:var(--sun);font-weight:700}
+  .confetti{position:absolute;top:-20px;width:12px;height:18px;animation:conf 2.4s ease-in forwards;pointer-events:none}
+  @keyframes conf{to{transform:translate(var(--dx),110vh) rotate(720deg);opacity:.9}}
+  .row{display:flex;gap:1rem}
+  .celebration{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:rgba(16,38,43,.86)}
+  .celebration[hidden]{display:none}
+  .celebration-card{width:min(760px,100%);max-height:100%;overflow:auto;padding:1.5rem;border-radius:24px;background:var(--paper);text-align:center}
+  .celebration video{display:block;width:100%;max-height:58vh;margin:1rem auto;border-radius:16px;background:#000}
+  .celebration .note{margin:.5rem 0}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.confetti{display:none}}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen on">
+  <div class="col deposit">
+    <div class="slot"></div>
+    <div>
+      <h1>Drop your bottles</h1>
+      <p>Empty plastic bottles go in the slot. Points appear as each one is accepted.</p>
+    </div>
+    <div>
+      <div class="big" id="bigWrap"><span id="pts">0</span><small>points · <span id="btl">0</span> bottles</small></div>
+      <div class="meter"><i id="meter"></i></div>
+      <p id="hint">1 accepted bottle = 1 point · rewards cost {{ spin_cost }}–{{ max_reward_cost }} points</p>
+    </div>
+    <div>
+      <div class="qrbox" id="qrbox"><div id="qrimg"></div><div><b>Your QR is ready.</b><p>Scan it on the right (or take the printed receipt).</p></div></div>
+      <p class="note err" id="finishErr"></p>
+      <button class="btn-sun" id="finish" disabled>Get my QR code</button>
+    </div>
+  </div>
+  <div class="col play">
+    <div>
+      <h1>Claim your supplies</h1>
+      <p>Each accepted bottle earns 1 point. Spin to win an in-stock supply; the cost depends on the reward.</p>
+      <div class="reward-prices" aria-label="Reward point and bottle costs">
+        {% for reward in rewards %}
+        <div class="reward-price{% if not reward.available %} unavailable{% endif %}">
+          <span>{{ reward.name }}{% if not reward.available %} · out of stock{% endif %}</span>
+          <strong>{{ reward.required_points }} pts · {{ reward.required_bottles }} bottles</strong>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <input id="scan" autocomplete="off" placeholder="Hold your QR under the scanner">
+      <p class="note err" id="scanErr"></p>
+    </div>
+  </div>
+</section>
+
+<section id="gacha" class="screen">
+  <h1>You have <span id="bal">0</span> points</h1>
+  <div class="machine" id="machine">
+    <div class="balls" id="balls"></div>
+    <div class="capsule" id="capsule"></div>
+    <div class="prize" id="prize" hidden></div>
+  </div>
+  <div class="tray"></div>
+  <p id="prizeText" style="font-size:1.6rem;font-weight:700;min-height:2.4rem"></p>
+  <p class="note err" id="spinErr"></p>
+  <div class="row">
+    <button class="btn-sun" id="spin">Spin the roulette</button>
+    <button class="btn-ink" id="done">Finish</button>
+  </div>
+  <div class="celebration" id="celebration" role="dialog" aria-modal="true" aria-labelledby="congratsText" hidden>
+    <div class="celebration-card">
+      <h1 id="congratsText"></h1>
+      <video id="rewardVideo" controls autoplay muted playsinline></video>
+      <p class="note" id="videoMessage" aria-live="polite"></p>
+      <button class="btn-ink" id="celebrationClose">Continue</button>
+    </div>
+  </div>
+</section>
+
+{{ reward_costs|json_script:"reward-costs" }}
+<script>
+const IDLE_MS = {{ idle }} * 1000, MAX_REWARD_COST = {{ max_reward_cost }};
+const $ = id => document.getElementById(id);
+const REWARD_THRESHOLDS = JSON.parse($("reward-costs").textContent);
+const post = (url, body = {}) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
+  .then(async r => ({ok: r.ok, data: await r.json()}));
+let code = null, idleTimer = null, spinning = false, lastBottles = 0, shownPts = 0;
+
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); if(id==="home") $("scan").focus(); }
+function resetIdle(){ clearTimeout(idleTimer); if(code) idleTimer = setTimeout(goHome, IDLE_MS); }
+function goHome(){ closeCelebration(); code = null; $("scanErr").textContent = ""; $("scan").value = ""; show("home"); }
+["touchstart","click","keydown"].forEach(e => document.addEventListener(e, resetIdle));
+
+// number counts up instead of jumping
+function countTo(el, from, to){
+  const t0 = performance.now();
+  (function step(t){ const k = Math.min(1, (t - t0) / 500); el.textContent = Math.round(from + (to - from) * k); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+
+// ---- 1+2: live bottle collection and points (ESP32 -> Pi -> here) ----
+async function poll(){
+  try {
+    const s = await (await fetch("/api/session/")).json();
+    if (s.bottles > lastBottles) {                       // a new bottle was accepted
+      const b = document.createElement("div"); b.className = "fall"; b.textContent = "🍼";
+      document.querySelector(".deposit").appendChild(b); setTimeout(() => b.remove(), 1100);
+      const w = $("bigWrap"); w.classList.remove("bump"); void w.offsetWidth; w.classList.add("bump");
+    }
+    if (s.points !== shownPts) countTo($("pts"), shownPts, s.points);
+    lastBottles = s.bottles; shownPts = s.points; $("btl").textContent = s.bottles;
+    $("meter").style.width = Math.min(100, s.points / MAX_REWARD_COST * 100) + "%";
+    const nextCost = REWARD_THRESHOLDS.find(cost => cost > s.points);
+    $("hint").textContent = nextCost
+      ? `${nextCost - s.points} more point${nextCost - s.points === 1 ? "" : "s"} to reach the next reward tier`
+      : "You have enough points for every reward tier.";
+    $("finish").disabled = s.bottles === 0;
+  } catch(e){}
+}
+setInterval(poll, 1000); poll();
+
+// ---- 4: QR wallet ----
+$("finish").onclick = async () => {
+  $("finish").disabled = true;
+  const {ok, data} = await post("/api/session/finish/");
+  if (ok) {
+    $("qrimg").innerHTML = await (await fetch(data.qr)).text();
+    $("qrbox").classList.add("on");
+    $("finishErr").textContent = data.print_error ? "Printer problem. Use the QR on screen." : "";
+    lastBottles = 0; shownPts = 0; $("pts").textContent = 0; $("btl").textContent = 0;
+    setTimeout(() => $("qrbox").classList.remove("on"), 30000);
+  } else { $("finishErr").textContent = data.error; setTimeout(() => $("finishErr").textContent = "", 5000); }
+  poll();
+};
+
+// QR scanner acts as a keyboard: it types the code then presses Enter
+$("scan").addEventListener("keydown", async e => {
+  if (e.key !== "Enter") return;
+  const v = $("scan").value.trim(); $("scan").value = "";
+  if (!v) return;
+  const {ok, data} = await post("/api/scan/", {code: v});
+  if (!ok) { $("scanErr").textContent = data.error; return; }
+  code = data.code; showGacha(data.balance, data.minimum_available_cost); resetIdle();
+});
+document.addEventListener("click", () => { if ($("home").classList.contains("on")) $("scan").focus(); });
+
+// ---- 5: spin animation + automatic dispensing ----
+const COLORS = ["#FF6B4A","#FFC93C","#4FB286","#5B8DEF","#B36BE0"];
+const CHARACTER_VIDEOS = {
+  pencil: "{% static 'recycle/videos/pencil.mp4' %}",
+  eraser: "{% static 'recycle/videos/eraser.mp4' %}",
+  correction_tape: "{% static 'recycle/videos/correction_tape.mp4' %}",
+  sharpener: "{% static 'recycle/videos/sharpener.mp4' %}",
+  ballpoint_pen: "{% static 'recycle/videos/ballpoint_pen.mp4' %}",
+  compass: "{% static 'recycle/videos/compass.mp4' %}"
+};
+$("balls").innerHTML = Array.from({length: 9}, (_, i) =>
+  `<i style="--c:${COLORS[i%5]};left:${10+(i*53)%170}px;top:${90+(i*37)%90}px;--x:${(i%2?-1:1)*(20+i*6)}px;--y:${-30-(i%3)*25}px;animation-delay:${i*-.17}s"></i>`).join("");
+
+function showGacha(balance, minimumAvailableCost){
+  closeCelebration();
+  $("bal").textContent = balance; $("spinErr").textContent = ""; $("prizeText").textContent = "";
+  $("prize").hidden = true; $("prize").replaceChildren(); $("capsule").hidden = false; $("capsule").className = "capsule";
+  $("spin").disabled = minimumAvailableCost === null || balance < minimumAvailableCost;
+  if (minimumAvailableCost === null) $("spinErr").textContent = "No supplies are currently available.";
+  else if (balance < minimumAvailableCost) $("spinErr").textContent = `You need ${minimumAvailableCost} points for the cheapest available reward.`;
+  show("gacha");
+}
+
+function closeCelebration(){
+  const video = $("rewardVideo");
+  video.pause(); video.removeAttribute("src"); video.load();
+  $("celebration").hidden = true;
+  $("spin").focus();
+}
+
+function celebrate(prize, character){
+  const video = $("rewardVideo");
+  video.onerror = () => { $("videoMessage").textContent = "This reward animation could not be loaded."; };
+  video.src = CHARACTER_VIDEOS[character];
+  $("congratsText").textContent = `Congratulations! You won ${prize.name}!`;
+  $("videoMessage").textContent = "";
+  $("celebration").hidden = false;
+  $("celebrationClose").focus();
+  video.play().catch(() => { $("videoMessage").textContent = "Tap Play to watch your reward animation."; });
+}
+
+function confetti(){
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement("i"); c.className = "confetti";
+    c.style.left = Math.random()*100 + "%"; c.style.background = COLORS[i%5];
+    c.style.setProperty("--dx", (Math.random()*200-100) + "px"); c.style.animationDelay = Math.random()*.4 + "s";
+    $("gacha").appendChild(c); setTimeout(() => c.remove(), 3200);
+  }
+}
+
+$("spin").onclick = async () => {
+  if (spinning) return; spinning = true; $("spin").disabled = true;
+  $("spinErr").textContent = ""; $("prizeText").textContent = ""; $("prize").hidden = true; $("prize").replaceChildren();
+  $("capsule").hidden = false; $("capsule").className = "capsule"; $("machine").classList.add("shake");
+  const [res] = await Promise.all([post("/api/spin/", {code}), new Promise(r => setTimeout(r, 1800))]);
+  spinning = false; $("machine").classList.remove("shake");
+  if (!res.ok) { $("spinErr").textContent = res.data.error; $("spin").disabled = !res.data.can_spin_again; return; }
+  const p = res.data.prize;
+  $("capsule").className = "capsule pop";
+  setTimeout(() => {
+    const icon = document.createElement("video");
+    icon.className = "prize-character"; icon.src = CHARACTER_VIDEOS[res.data.character];
+    icon.autoplay = true; icon.loop = true; icon.muted = true; icon.playsInline = true;
+    icon.setAttribute("aria-label", `${p.name} character animation`);
+    $("prize").replaceChildren(icon); $("capsule").hidden = true; $("prize").hidden = false; confetti();
+  }, 350);
+  $("prizeText").innerHTML = `${p.name} <span class="rarity">${p.rarity}</span> &mdash; ${p.required_points} points (${p.required_bottles} bottles). Grab it from the tray!`;
+  countTo($("bal"), +$("bal").textContent, res.data.balance);
+  $("spin").disabled = !res.data.can_spin_again;
+  celebrate(p, res.data.character);
+  watchDispense(res.data.spin_id);
+  resetIdle();
+};
+
+// If the servo jams, tell the student instead of leaving them waiting
+async function watchDispense(id){
+  for (let i = 0; i < 8; i++) {
+    await new Promise(r => setTimeout(r, 700));
+    const s = await (await fetch(`/api/spin/${id}/`)).json();
+    if (s.status === "dispensed") return;
+    if (s.status === "failed") { $("spinErr").textContent = "The item got stuck. Ask a teacher: your points will be returned."; return; }
+  }
+}
+$("celebrationClose").onclick = closeCelebration;
+$("done").onclick = goHome;
+</script>
+</body>
+</html>

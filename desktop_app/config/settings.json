@@ -1,0 +1,10 @@
+{
+    "demo_mode": true,
+    "minimum_points_for_reward": 5,
+    "sector6": {
+        "mode": "live",
+        "base_url": "http://127.0.0.1:8000",
+        "api_token": "",
+        "timeout_seconds": 8
+    }
+}

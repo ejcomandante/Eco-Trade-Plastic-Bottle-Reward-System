@@ -1,0 +1,6 @@
+Django>=5.1
+segno
+gpiozero
+lgpio
+python-escpos
+pyusb
